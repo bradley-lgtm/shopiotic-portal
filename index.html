@@ -5395,7 +5395,7 @@ function toggleNote(id) {
 
 // Tasks/categories excluded from the monthly report
 const REPORT_EXCLUDED_TASKS = new Set(['r1', 'r2']); // EOM report + call tasks in Recurring
-const REPORT_EXCLUDED_CATS  = new Set(['End of Month']); // whole categories to skip
+const REPORT_EXCLUDED_CATS  = new Set(['End of Month', 'Reporting']); // whole categories to skip
 
 function openMonthlyReport() {
   const c = getClient(); if (!c) return;
