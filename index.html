@@ -3122,24 +3122,9 @@ function renderContent(c) {
         </div>
       </div>` : ''}
 
-      <!-- ACTIVITY -->
-      <div class="category-card">
-        <div class="category-head">
-          <div class="category-head-title">Activity Log</div>
-          ${S.isClientPortal ? '' : `<button class="btn btn-outline btn-sm" onclick="openMonthlyReport()">📄 Monthly Report</button>`}
-        </div>
-        <div style="padding:12px 16px 16px;">
-          <div class="activity-feed">${actHTML}</div>
-          ${S.isClientPortal ? '' : `
-          <div class="act-input-row">
-            <textarea id="act_text" class="act-textarea" placeholder="Add an update or note…"></textarea>
-            <div class="act-options">
-              <label><input type="checkbox" id="act_pub"> Client visible</label>
-              <button class="btn btn-primary btn-sm" onclick="postActivity()">Post</button>
-            </div>
-          </div>`}
-        </div>
-      </div>`;
+      ${S.isClientPortal ? '' : `<div style="padding:8px 0 16px;display:flex;justify-content:flex-end;">
+        <button class="btn btn-outline btn-sm" onclick="openMonthlyReport()" style="font-size:12px;">📄 Full History Report</button>
+      </div>`}`;
     // Load client accounts asynchronously after HTML is set
     if (!S.isClientPortal && S.currentUser?.role === 'owner') {
       loadClientAccounts(c.id);
@@ -3199,8 +3184,9 @@ function renderContent(c) {
         ${S.isClientPortal ? '' : '<button class="btn-add-month" onclick="addP2Month()">+ Add Month</button>'}
       </div>` : '';
     if (months.length) { migrateClient(c); ensureSnapshot(prefix, c); }
+    const p2ReportBtn = months.length && !S.isClientPortal ? `<div style="padding:16px 0 4px;display:flex;justify-content:flex-end;"><button class="btn btn-outline btn-sm" onclick="openMonthReport('${prefix}',${activeM},'p2')" style="font-size:12px;">📄 Generate Month ${activeM} Report</button></div>` : '';
     const content = months.length
-      ? renderBudgetWidget(c, prefix) + renderCategories(prefix, resolveCategories(prefix, TASKS.phase2_monthly, c))
+      ? renderBudgetWidget(c, prefix) + renderCategories(prefix, resolveCategories(prefix, TASKS.phase2_monthly, c)) + p2ReportBtn
       : `<div style="text-align:center;padding:40px;color:var(--gray-400);"><div style="font-size:32px;margin-bottom:8px;">📅</div><div style="font-size:14px;">No months added yet.${S.isClientPortal ? '' : '<br>Click &quot;+ Add Month&quot; to start Month 2.'}</div>${S.isClientPortal ? '' : '<br><button class="btn btn-primary" onclick="addP2Month()">+ Add Month 2</button>'}</div>`;
     area.innerHTML = `
       <div class="phase-banner" style="display:flex;align-items:center;justify-content:space-between;">
@@ -3239,8 +3225,9 @@ function renderContent(c) {
       </div>` : '';
     const nextM = months.length ? Math.max(...months) + 1 : 6;
     if (months.length) { migrateClient(c); ensureSnapshot(prefix, c); }
+    const p3ReportBtn = months.length && !S.isClientPortal ? `<div style="padding:16px 0 4px;display:flex;justify-content:flex-end;"><button class="btn btn-outline btn-sm" onclick="openMonthReport('${prefix}',${activeM},'p3')" style="font-size:12px;">📄 Generate Month ${activeM} Report</button></div>` : '';
     const content = months.length
-      ? renderBudgetWidget(c, prefix) + renderCategories(prefix, resolveCategories(prefix, TASKS.phase3_monthly, c))
+      ? renderBudgetWidget(c, prefix) + renderCategories(prefix, resolveCategories(prefix, TASKS.phase3_monthly, c)) + p3ReportBtn
       : `<div style="text-align:center;padding:40px;color:var(--gray-400);"><div style="font-size:32px;margin-bottom:8px;">📅</div><div style="font-size:14px;">No months added yet.<br>Growth starts when all collection pages from Phase 2 are complete.</div>${S.isClientPortal ? '' : `<br><button class="btn btn-primary" onclick="addP3Month()">+ Add Month ${nextM}</button>`}</div>`;
     area.innerHTML = `
       <div class="phase-banner" style="display:flex;align-items:center;justify-content:space-between;">
@@ -5734,6 +5721,140 @@ body{font-family:'Segoe UI','Helvetica Neue',Arial,sans-serif;color:#1e293b;back
 </div>
 </body>
 </html>`;
+
+  const win = window.open('', '_blank');
+  if (!win) { showToast('Pop-up blocked — please allow pop-ups for this site', 'error'); return; }
+  win.document.write(html);
+  win.document.close();
+  win.focus();
+}
+
+function openMonthReport(phaseKey, monthNum, pp) {
+  const c = getClient(); if (!c) return;
+  migrateClient(c);
+
+  const cats = pp === 'p3' ? TASKS.phase3_monthly : TASKS.phase2_monthly;
+  const label = `Phase ${pp === 'p3' ? '3' : '2'} – Month ${monthNum}`;
+
+  const includeTask = (item) =>
+    !DYNAMIC_ONLY_TASKS.has(item.id) &&
+    !REPORT_EXCLUDED_TASKS.has(item.id) &&
+    !CLIENT_HIDDEN_TASKS.has(item.id) &&
+    isClientVisible(c, item.id);
+
+  let totalDone = 0, totalOverdue = 0;
+  const byCat = {};
+  for (const cat of cats) {
+    if (REPORT_EXCLUDED_CATS.has(cat.cat)) continue;
+    if (cat.qtyGate && getEffectiveCategoryQty(c, phaseKey, cat.qtyGate) === 0) continue;
+    const tasks = [];
+    const phDeleted = c.monthData?.[phaseKey]?.deletedTasks || [];
+    for (const item of cat.items) {
+      if (!includeTask(item)) continue;
+      if (phDeleted.includes(item.id)) continue;
+      const done = !!c.done[taskKey(phaseKey, item.id)];
+      tasks.push({ name: item.t, done });
+      done ? totalDone++ : totalOverdue++;
+    }
+    const mc = c.monthData?.[phaseKey]?.addedTasks?.[cat.cat] || [];
+    const tc = c.templateData?.addedTasks?.[pp]?.[cat.cat] || [];
+    for (const item of [...mc, ...tc]) {
+      const done = !!c.done[taskKey(phaseKey, item.id)];
+      tasks.push({ name: item.t, done, custom: true });
+      done ? totalDone++ : totalOverdue++;
+    }
+    if (tasks.length) byCat[cat.cat] = tasks;
+  }
+
+  const total = totalDone + totalOverdue;
+  const completePct = total > 0 ? Math.round(totalDone / total * 100) : 0;
+  const today = new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+  const started = c.startDate ? new Date(c.startDate + 'T00:00:00').toLocaleDateString('en-US', { month:'long', year:'numeric' }) : '—';
+  const favicon = getFaviconUrl(c.shopUrl);
+
+  const catsHTML = Object.entries(byCat).map(([catName, tasks]) => `
+    <div class="cat-block">
+      <div class="cat-label">${esc(catName)}</div>
+      ${tasks.map(t => `
+        <div class="task-row ${t.done ? 'done' : 'overdue'}">
+          <div class="task-icon">${t.done ? '✓' : '!'}</div>
+          <div class="task-name">${esc(t.name)}${t.custom ? ' <span class="custom-pill">custom</span>' : ''}</div>
+          <div class="task-badge">${t.done ? 'Done' : 'Overdue'}</div>
+        </div>`).join('')}
+    </div>`).join('');
+
+  const phasesHTML = Object.keys(byCat).length ? `
+    <div class="phase-block">
+      <div class="phase-head">
+        <span class="phase-title">${esc(label)}</span>
+        <span class="phase-tally"><span class="tally-done">${totalDone} done</span>${totalOverdue > 0 ? ` &nbsp;·&nbsp; <span class="tally-over">${totalOverdue} overdue</span>` : ''}</span>
+      </div>
+      ${catsHTML}
+    </div>` : '<p style="text-align:center;color:#94a3b8;padding:32px;">No tasks found for this month.</p>';
+
+  // Recurring maintenance block (same as full report)
+  const fmtDate = d => d ? d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }) : '';
+  const biYearlyCats = TASKS.recurring.filter(cat => getIntervalMonths(cat.cat) === 6);
+  const recRows = [];
+  for (const cat of biYearlyCats) {
+    for (const item of cat.items) {
+      const key = taskKey('rec', item.id);
+      const rs = getRecurringStatus(c, key, 6);
+      if (rs.neverDone && rs.status === 'done') continue;
+      let rowClass, icon, badge, subText;
+      if (rs.status === 'done') {
+        rowClass = 'rec-done'; icon = '✓'; badge = 'Up to Date';
+        subText = `Last done ${fmtDate(rs.lastDone)} &nbsp;·&nbsp; Next due ${fmtDate(rs.nextDue)}`;
+      } else if (rs.status === 'due') {
+        rowClass = 'rec-overdue'; icon = '!'; badge = 'Overdue';
+        subText = rs.daysUntil < 0 ? `Overdue since ${fmtDate(rs.nextDue)}` : `Due now${rs.lastDone ? ` &nbsp;·&nbsp; Last done ${fmtDate(rs.lastDone)}` : ''}`;
+      } else {
+        rowClass = 'rec-upcoming'; icon = '◷'; badge = 'Upcoming';
+        subText = `Due ${fmtDate(rs.nextDue)} — in ${rs.daysUntil} day${rs.daysUntil === 1 ? '' : 's'}${rs.lastDone ? ` &nbsp;·&nbsp; Last done ${fmtDate(rs.lastDone)}` : ''}`;
+      }
+      recRows.push({ name: item.t, rowClass, icon, badge, subText });
+    }
+  }
+  const recurringMaintenanceHTML = recRows.length ? (() => {
+    const rowsDone    = recRows.filter(r => r.rowClass === 'rec-done').length;
+    const rowsOverdue = recRows.filter(r => r.rowClass === 'rec-overdue').length;
+    const tallyHTML   = `<span class="tally-done">${rowsDone} up to date</span>` + (rowsOverdue > 0 ? ` &nbsp;·&nbsp; <span class="tally-over">${rowsOverdue} overdue</span>` : '');
+    const rowsHTML = recRows.map(r => `
+      <div class="rec-task-row ${r.rowClass}">
+        <div class="task-icon">${r.icon}</div>
+        <div style="flex:1;min-width:0;"><div class="task-name">${esc(r.name)}</div><div class="rec-sub">${r.subText}</div></div>
+        <div class="task-badge">${r.badge}</div>
+      </div>`).join('');
+    return `<div class="phase-block" style="margin-top:8px;"><div class="phase-head"><span class="phase-title">🔄 Recurring Maintenance</span><span class="phase-tally">${tallyHTML}</span></div><div class="cat-label">Bi-Yearly Tasks (Every 6 Months)</div>${rowsHTML}</div>`;
+  })() : '';
+
+  // Reuse the full report's CSS + template
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shopiotic Report – ${esc(c.name)} – ${esc(label)}</title><style>
+*{box-sizing:border-box;margin:0;padding:0;}body{font-family:'Segoe UI','Helvetica Neue',Arial,sans-serif;color:#1e293b;background:#f8fafc;font-size:12px;line-height:1.55;}.page{max-width:820px;margin:0 auto;padding:36px 32px 48px;}.rpt-header{background:linear-gradient(135deg,#1e1b4b 0%,#4c1d95 60%,#7c3aed 100%);border-radius:14px;padding:28px 32px;margin-bottom:26px;display:flex;justify-content:space-between;align-items:flex-start;color:#fff;}.brand img{height:32px;width:auto;filter:brightness(0) invert(1);display:block;}.client-row{display:flex;align-items:center;gap:10px;margin-top:10px;}.client-favicon{width:24px;height:24px;border-radius:5px;}.client-name{font-size:22px;font-weight:700;color:#fff;}.meta-line{font-size:11px;color:#c4b5fd;margin-top:5px;}.header-right{text-align:right;}.period-label{font-size:13px;font-weight:700;color:#fff;}.period-sub{font-size:11px;color:#c4b5fd;margin-top:5px;}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px;}.s-card{border-radius:10px;padding:18px 20px;border:1.5px solid #e2e8f0;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,0.05);}.s-card.progress-card{border-color:#c4b5fd;background:linear-gradient(135deg,#f5f3ff,#ede9fe);}.s-card.done-card{border-color:#86efac;background:linear-gradient(135deg,#f0fdf4,#dcfce7);}.s-card.overdue-card{border-color:#fbbf24;background:linear-gradient(135deg,#fffbeb,#fef3c7);}.s-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#94a3b8;margin-bottom:8px;}.s-value{font-size:32px;font-weight:800;line-height:1;}.progress-card .s-value{color:#7c3aed;}.done-card .s-value{color:#16a34a;}.overdue-card .s-value{color:#b45309;}.s-sub{font-size:11px;color:#94a3b8;margin-top:5px;}.pbar-wrap{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px 20px;margin-bottom:24px;box-shadow:0 1px 4px rgba(0,0,0,0.04);}.pbar-top{display:flex;justify-content:space-between;font-size:11px;font-weight:600;color:#64748b;margin-bottom:9px;}.pbar-track{height:10px;background:#e2e8f0;border-radius:99px;overflow:hidden;}.pbar-fill{height:100%;background:linear-gradient(90deg,#7c3aed,#9333ea);border-radius:99px;}.phase-block{margin-bottom:16px;border:1.5px solid #e2e8f0;border-radius:10px;overflow:hidden;break-inside:avoid;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,0.04);}.phase-head{display:flex;justify-content:space-between;align-items:center;padding:11px 16px;background:linear-gradient(90deg,#f5f3ff,#faf5ff);border-bottom:1.5px solid #c4b5fd;}.phase-title{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.6px;color:#6d28d9;}.phase-tally{font-size:11px;color:#64748b;font-weight:500;}.tally-done{color:#16a34a;font-weight:700;}.tally-over{color:#b45309;font-weight:700;}.cat-label{padding:5px 16px 4px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.7px;color:#6d28d9;background:#faf5ff;border-top:1px solid #ede9fe;border-bottom:1px solid #ede9fe;}.task-row{display:flex;align-items:center;gap:10px;padding:7px 16px;border-bottom:1px solid #f1f5f9;}.task-row:last-child{border-bottom:none;}.task-icon{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;flex-shrink:0;}.task-row.done .task-icon{background:#dcfce7;color:#16a34a;}.task-row.overdue .task-icon{background:#fef3c7;color:#b45309;}.task-name{flex:1;font-size:11.5px;color:#334155;}.task-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap;}.task-row.done .task-badge{background:#dcfce7;color:#16a34a;}.task-row.overdue .task-badge{background:#fef3c7;color:#b45309;}.custom-pill{font-size:9px;font-weight:700;background:#ede9fe;color:#6d28d9;padding:1px 5px;border-radius:99px;vertical-align:middle;}.rec-task-row{display:flex;align-items:flex-start;gap:10px;padding:8px 16px;border-bottom:1px solid #f1f5f9;}.rec-task-row:last-child{border-bottom:none;}.rec-task-row .task-icon{margin-top:2px;}.rec-done .task-icon{background:#dcfce7;color:#16a34a;}.rec-overdue .task-icon{background:#fef3c7;color:#b45309;}.rec-upcoming .task-icon{background:#e0f2fe;color:#0369a1;}.rec-done .task-badge{background:#dcfce7;color:#16a34a;}.rec-overdue .task-badge{background:#fef3c7;color:#b45309;}.rec-upcoming .task-badge{background:#e0f2fe;color:#0369a1;}.rec-sub{font-size:10px;color:#94a3b8;margin-top:2px;}.print-btn{position:fixed;bottom:24px;right:24px;background:#7c3aed;color:#fff;border:none;border-radius:8px;padding:10px 18px;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 4px 12px rgba(124,58,237,0.35);z-index:999;}@media print{.print-btn{display:none;}body{background:#fff;}.page{padding:20px 24px 32px;}}.rpt-footer{margin-top:32px;padding-top:14px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;}
+</style></head><body>
+<button class="print-btn" onclick="window.print()">🖨️ Save as PDF</button>
+<div class="page">
+  <div class="rpt-header">
+    <div>
+      <div class="brand"><img src="logo-dark.png" alt="Shopiotic"></div>
+      <div class="client-row">${favicon ? `<img class="client-favicon" src="${favicon}" alt="">` : ''}<span class="client-name">${esc(c.name)}</span></div>
+      <div class="meta-line">Started ${started}</div>
+    </div>
+    <div class="header-right">
+      <div class="period-label">${esc(label)}</div>
+      <div class="period-sub">Generated ${today}</div>
+    </div>
+  </div>
+  <div class="summary">
+    <div class="s-card progress-card"><div class="s-label">Completion</div><div class="s-value">${completePct}%</div><div class="s-sub">${total} tasks total</div></div>
+    <div class="s-card done-card"><div class="s-label">Completed</div><div class="s-value">${totalDone}</div><div class="s-sub">tasks done</div></div>
+    <div class="s-card overdue-card"><div class="s-label">Overdue</div><div class="s-value">${totalOverdue}</div><div class="s-sub">tasks pending</div></div>
+  </div>
+  <div class="pbar-wrap"><div class="pbar-top"><span>${esc(label)} task completion</span><span>${totalDone} / ${total}</span></div><div class="pbar-track"><div class="pbar-fill" style="width:${completePct}%"></div></div></div>
+  ${phasesHTML}
+  ${recurringMaintenanceHTML}
+  <div class="rpt-footer"><span>Shopiotic SEO Agency &nbsp;·&nbsp; Confidential</span><span>Generated ${today}</span></div>
+</div></body></html>`;
 
   const win = window.open('', '_blank');
   if (!win) { showToast('Pop-up blocked — please allow pop-ups for this site', 'error'); return; }
