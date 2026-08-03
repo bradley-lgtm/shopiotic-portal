@@ -3594,17 +3594,10 @@ function getEffectiveBudget(c, phaseKey) {
   // Month-level override always wins regardless of past/present
   const monthOverride = c.monthData && c.monthData[phaseKey] && c.monthData[phaseKey].budgetOverride;
   if (monthOverride != null) return monthOverride;
-  // Template override only applies to current/future months — never rewrites past months
-  const monthNum = parseInt(phaseKey.slice(3));
-  const maxMonth = isp2
-    ? (c.p2months && c.p2months.length ? Math.max(...c.p2months) : 0)
-    : (c.p3months && c.p3months.length ? Math.max(...c.p3months) : 0);
-  const isPast = monthNum < maxMonth;
-  if (!isPast) {
-    const budgetKey = isp2 ? 'p2budget' : 'p3budget';
-    const tplOverride = c.templateData && c.templateData.budgetOverride && c.templateData.budgetOverride[budgetKey];
-    if (tplOverride != null) return tplOverride;
-  }
+  // Template override applies to all months without an explicit per-month override
+  const budgetKey = isp2 ? 'p2budget' : 'p3budget';
+  const tplOverride = c.templateData && c.templateData.budgetOverride && c.templateData.budgetOverride[budgetKey];
+  if (tplOverride != null) return tplOverride;
   return tierBase;
 }
 
@@ -4418,17 +4411,9 @@ function getEffectiveQty(c, phaseKey, itemId, qtyKey) {
   // Month override always wins
   const md = c.monthData && c.monthData[phaseKey] && c.monthData[phaseKey].taskEdits && c.monthData[phaseKey].taskEdits[itemId];
   if (md && md.qty != null) return md.qty;
-  // Template override only applies to current/future months
-  const isp2 = phaseKey.startsWith('p2m');
-  const monthNum = parseInt(phaseKey.slice(3));
-  const maxMonth = isp2
-    ? (c.p2months && c.p2months.length ? Math.max(...c.p2months) : 0)
-    : (c.p3months && c.p3months.length ? Math.max(...c.p3months) : 0);
-  const isPast = monthNum < maxMonth;
-  if (!isPast) {
-    const td = c.templateData && c.templateData.taskEdits && c.templateData.taskEdits[itemId];
-    if (td && td.qty != null) return td.qty;
-  }
+  // Always fall through to template — no past-month gate
+  const td = c.templateData && c.templateData.taskEdits && c.templateData.taskEdits[itemId];
+  if (td && td.qty != null) return td.qty;
   return tierCfg(c)[qtyKey] || 0;
 }
 
@@ -4440,17 +4425,13 @@ function getEffectiveCategoryQty(c, phaseKey, optKey) {
     if (td && td.optQty && td.optQty[optKey] != null) return td.optQty[optKey];
     return (TIER_CONFIG[c && c.tier] || TIER_CONFIG.Essentials)[optKey] || 0;
   }
+  // Month-level override always wins
   const md = c.monthData && c.monthData[phaseKey];
   if (md && md.optQty && md.optQty[optKey] != null) return md.optQty[optKey];
-  const isP2 = phaseKey.startsWith('p2m');
-  const monthNum = parseInt(phaseKey.slice(3));
-  const maxMonth = isP2
-    ? ((c.p2months && c.p2months.length) ? Math.max(...c.p2months) : 0)
-    : ((c.p3months && c.p3months.length) ? Math.max(...c.p3months) : 0);
-  if (monthNum >= maxMonth) {
-    const td = c.templateData;
-    if (td && td.optQty && td.optQty[optKey] != null) return td.optQty[optKey];
-  }
+  // Always fall through to template (no past-month gate — months without explicit
+  // per-month overrides should always derive from the template, not tier defaults)
+  const td = c.templateData;
+  if (td && td.optQty && td.optQty[optKey] != null) return td.optQty[optKey];
   return (TIER_CONFIG[c && c.tier] || TIER_CONFIG.Essentials)[optKey] || 0;
 }
 
