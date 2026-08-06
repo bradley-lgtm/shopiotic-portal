@@ -8364,7 +8364,9 @@ function renderTier1Prospects(sites, usedByMap) {
     const statusBadge = `<span style="display:inline-block;background:${cfg.bg};color:${cfg.color};border-radius:4px;font-size:10px;font-weight:700;padding:2px 7px;letter-spacing:.2px;">${cfg.label}</span>`;
     const nicheBadges = (s.niches||[]).map(n => `<span style="display:inline-block;background:var(--gray-100);color:var(--gray-500);border-radius:3px;font-size:10px;padding:1px 5px;margin:1px 2px 1px 0;">${n}</span>`).join('');
     const emails = siteEmails(s).map(e => `<a href="mailto:${e}" style="color:var(--teal-dark);font-size:11px;display:block;margin-top:1px;" onclick="event.stopPropagation()">${e}</a>`).join('');
-    const contactUrl = s.contactUrl ? `<a href="${s.contactUrl}" target="_blank" rel="noopener" style="color:var(--teal-dark);font-size:10px;display:block;margin-top:2px;opacity:.8;" onclick="event.stopPropagation()">Contact page ↗</a>` : '';
+    const _cuRaw = s.contactUrl;
+    const _cu = _cuRaw && !/^https?:\/\//i.test(_cuRaw) ? 'https://' + _cuRaw : _cuRaw;
+    const contactUrl = _cu ? `<a href="${_cu}" target="_blank" rel="noopener" style="color:var(--teal-dark);font-size:10px;display:block;margin-top:2px;opacity:.8;" onclick="event.stopPropagation()">Contact page ↗</a>` : '';
     const contact = [s.contactName ? `<span style="font-size:12px;font-weight:500;color:var(--gray-700);">${esc(s.contactName)}</span>` : '', emails, contactUrl].filter(Boolean).join('');
     const tdBase = 'padding:10px 16px 10px 12px;vertical-align:top;overflow:hidden;border-right:1px solid var(--gray-100);';
     return `<tr style="border-bottom:1px solid var(--gray-100);transition:background .1s;" onmouseover="this.style.background='var(--gray-50)'" onmouseout="this.style.background=''">
@@ -8536,7 +8538,9 @@ function renderAbProspects(sites, usedByMap) {
     const usedBadges = usedBy.length ? usedBy.map(n => `<span style="background:#e0f2fe;color:#0369a1;border-radius:4px;font-size:10px;font-weight:600;padding:1px 5px;">${esc(n)}</span>`).join(' ') : '<span style="color:var(--gray-300);font-size:11px;">none yet</span>';
     const nicheBadges = (s.niches||[]).map(n => `<span style="background:var(--gray-100);color:var(--gray-600);border-radius:4px;font-size:10px;padding:1px 5px;">${n}</span>`).join(' ');
     const abEmails = siteEmails(s).map(e => `<a href="mailto:${e}" style="color:var(--teal-dark);font-size:12px;display:block;">${e}</a>`).join('');
-    const abContactUrl = s.contactUrl ? `<a href="${s.contactUrl}" target="_blank" rel="noopener" style="color:var(--teal-dark);font-size:11px;display:block;">Contact page ↗</a>` : '';
+    const _abCuRaw = s.contactUrl;
+    const _abCu = _abCuRaw && !/^https?:\/\//i.test(_abCuRaw) ? 'https://' + _abCuRaw : _abCuRaw;
+    const abContactUrl = _abCu ? `<a href="${_abCu}" target="_blank" rel="noopener" style="color:var(--teal-dark);font-size:11px;display:block;">Contact page ↗</a>` : '';
     const reddit = s.redditUrl ? `<a href="${s.redditUrl}" target="_blank" rel="noopener" style="color:var(--teal-dark);font-size:12px;display:block;">Reddit ↗</a>` : '';
     const abContact = [reddit, abEmails, abContactUrl].filter(Boolean).join('') || '—';
     return `<div style="display:grid;grid-template-columns:${cols};gap:0;border-bottom:1px solid var(--gray-100);padding:8px 10px;font-size:12px;align-items:center;" onmouseover="this.style.background='var(--gray-50)'" onmouseout="this.style.background=''">
