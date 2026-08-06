@@ -3830,6 +3830,46 @@ function exportMonthLinks(phaseKey) {
   URL.revokeObjectURL(a.href);
 }
 
+function exportProspects() {
+  const tab = S.prospectsTab || 'tier1';
+  const sites = S.globalData.sites || [];
+  const search = (S.prospectsSearch||'').toLowerCase();
+  const filterNiches = S.prospectsNiches || [];
+  const filterStatus = S.prospectsStatus || [];
+  const clientId = S.prospectsClientId || '';
+
+  let filtered = sites.filter(s => tab === 'tier1' ? s.tier === 'tier1' : tab === 'tier2' ? s.tier === 'tier2' : s.tier === 'ab');
+  if (search) filtered = filtered.filter(s => s.url.toLowerCase().includes(search) || (s.notes||'').toLowerCase().includes(search) || (s.niches||[]).some(n => n.toLowerCase().includes(search)) || (s.contactName||'').toLowerCase().includes(search) || (s.contactEmails||[]).join(' ').toLowerCase().includes(search));
+  if (filterNiches.length) filtered = filtered.filter(s => (s.niches||[]).some(n => filterNiches.includes(n)));
+  if (filterStatus.length) filtered = filtered.filter(s => filterStatus.includes(s.status));
+  if (clientId) {
+    const c = S.clients.find(x => x.id === clientId);
+    if (c) {
+      const clientNiches = c.backlinkNicheTags || [];
+      const usedDomains = clientUsedDomains(c);
+      filtered = filtered.filter(s => {
+        if (usedDomains.has(siteDomain(s.url))) return false;
+        if (clientNiches.length && !(s.niches||[]).some(n => clientNiches.includes(n))) return false;
+        return true;
+      });
+    }
+  }
+
+  const esc2 = v => `"${String(v||'').replace(/"/g,'""')}"`;
+  const headers = ['Domain','Niches','Status','Contact Name','Emails','Contact URL','Notes'];
+  const rows = filtered.map(s => [
+    s.url, (s.niches||[]).join('; '), s.status||'', s.contactName||'',
+    (s.contactEmails||[]).join('; '), s.contactUrl||'', s.notes||''
+  ].map(esc2).join(','));
+  const csv = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], { type:'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `backlink-prospects-${tab}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
 // Post an automated message to the team chat (used by backlinks, etc.)
 async function autoSendChatMessage(clientId, text) {
   const u = S.currentUser; if (!u) return;
@@ -8227,6 +8267,7 @@ function renderProspectsView() {
         <div style="display:flex;align-items:center;gap:6px;">
           <button class="btn btn-outline btn-sm" onclick="openAddForTab()" style="font-size:12px;">${tab==='tier2'?'+ Add Package':tab==='ab'?'+ Add Exchange':'+ Add Site'}</button>
           ${tab==='tier2'?`<a href="https://docs.google.com/spreadsheets/d/1swxgRm1ig-mhNLha2oWSU2c1oIb6Fp7xgN-INM3JZI4/edit" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="font-size:12px;text-decoration:none;">Article Generator ↗</a>`:''}
+          <button class="btn btn-outline btn-sm" onclick="exportProspects()" style="font-size:12px;">⬇ Export CSV</button>
           <button class="btn btn-outline btn-sm" onclick="openManageNichesModal()" style="font-size:12px;">Manage Niches</button>
           <button onclick="closeProspectsView()" style="background:none;border:none;color:var(--gray-400);cursor:pointer;font-size:18px;line-height:1;padding:4px 6px;" title="Close">×</button>
         </div>
