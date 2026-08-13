@@ -2298,6 +2298,21 @@ async function load() {
         S.globalData.sitesBatch1MigrationV1 = true;
         if (b1Added) saveGlobal();
       }
+
+      // Fix Akshay Chounde package: set packageQty=5, packagePrice=$50, cost=$10
+      if (!S.globalData.akshayPkgFixV1) {
+        let akshayFixed = 0;
+        for (const s of S.globalData.sites) {
+          if ((s.packageGroup||'').startsWith('Akshay Chounde') && s.tier === 'tier2') {
+            s.packageQty = 5;
+            s.packagePrice = '$50';
+            s.cost = '$10.00';
+            akshayFixed++;
+          }
+        }
+        S.globalData.akshayPkgFixV1 = true;
+        if (akshayFixed) saveGlobal();
+      }
     } else {
       // First run — seed from built-in data and persist
       S.globalData = { sites: INITIAL_SITES_SEED.map(s => ({...s})), niches: [...MASTER_NICHES] };
@@ -8471,34 +8486,45 @@ function renderTier2Prospects(sites, usedByMap) {
     groups[g].push(s);
   }
   return Object.entries(groups).map(([group, gsites]) => {
-    const totalCost = gsites.reduce((sum,s) => sum + (parseFloat(s.cost?.replace(/[^0-9.]/g,''))||0), 0);
+    const rep = gsites[0];
+    const packageQty = rep.packageQty || gsites.length;
+    const packagePrice = parseFloat((rep.packagePrice||'').replace(/[^0-9.]/g,'')) || 0;
+    const perLinkCost = packagePrice ? (packagePrice / packageQty) : (parseFloat((rep.cost||'').replace(/[^0-9.]/g,''))||0);
+    const displayTotal = packagePrice || (perLinkCost * gsites.length);
+    const hasQtyModel = rep.packagePrice && rep.packageQty;
     const rows = gsites.map(s => {
       const usedBy = usedByClients(s, usedByMap);
       const usedBadges = usedBy.map(n => `<span style="background:#ede9fe;color:#6d28d9;border-radius:4px;font-size:10px;font-weight:600;padding:1px 5px;">${esc(n)}</span>`).join(' ');
       return `<div style="display:grid;grid-template-columns:2fr 1.5fr 0.8fr 52px;gap:0;border-bottom:1px solid var(--gray-100);padding:7px 12px;font-size:12px;align-items:center;">
         <span style="font-weight:500;">${esc(s.url)}</span>
         <span>${(s.niches||[]).map(n=>`<span style="background:var(--gray-100);color:var(--gray-600);border-radius:4px;font-size:10px;padding:1px 5px;">${n}</span>`).join(' ')}</span>
-        <span style="color:var(--gray-700);">${esc(s.cost)}</span>
+        <span style="color:var(--gray-700);">${hasQtyModel ? `$${perLinkCost.toFixed(2)}` : esc(s.cost)}</span>
         <span style="white-space:nowrap;">
           <button onclick="openAddSiteModal('${s.id}')" style="background:none;border:none;color:var(--gray-300);cursor:pointer;padding:2px 4px;font-size:13px;" onmouseover="this.style.color='var(--gray-600)'" onmouseout="this.style.color='var(--gray-300)'" title="Edit">✎</button>
           <button onclick="deleteSite('${s.id}')" style="background:none;border:none;color:var(--gray-300);cursor:pointer;padding:2px 4px;font-size:13px;" onmouseover="this.style.color='#dc2626'" onmouseout="this.style.color='var(--gray-300)'" title="Delete">✕</button>
         </span>
       </div>`;
     }).join('');
-    const [seller, email] = group.split(' · ');
+    const [seller, ...emailParts] = group.split(' · ');
+    const sellerEmails = emailParts.filter(p => p.includes('@'));
+    const cu = rep.contactUrl && !/^https?:\/\//i.test(rep.contactUrl) ? 'https://' + rep.contactUrl : rep.contactUrl;
+    const contactLinks = [
+      ...sellerEmails.map(e => `<a href="mailto:${e}" style="font-size:12px;color:var(--teal-dark);margin-right:8px;">${e}</a>`),
+      cu ? `<a href="${cu}" target="_blank" rel="noopener" style="font-size:12px;color:var(--teal-dark);">LinkedIn / Contact ↗</a>` : ''
+    ].filter(Boolean).join('');
+    const summaryRight = hasQtyModel
+      ? `<div style="font-size:13px;font-weight:700;color:var(--gray-800);">choose ${packageQty} from ${gsites.length} · $${displayTotal.toFixed(0)} total</div><div style="font-size:11px;color:var(--gray-400);">$${perLinkCost.toFixed(2)}/link</div>`
+      : `<div style="font-size:13px;font-weight:700;color:var(--gray-800);">${gsites.length} sites · $${displayTotal.toFixed(2)} total</div><div style="font-size:11px;color:var(--gray-400);">$${(displayTotal/gsites.length).toFixed(2)}/link avg</div>`;
     return `<div style="border:1px solid var(--gray-200);border-radius:8px;overflow:hidden;margin-bottom:16px;background:var(--white);box-shadow:0 1px 4px rgba(0,0,0,0.06);">
       <div style="background:var(--gray-50);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--gray-200);">
         <div>
           <div style="font-size:13px;font-weight:600;color:var(--gray-800);">${esc(seller)}</div>
-          ${email?`<a href="mailto:${email}" style="font-size:12px;color:var(--teal-dark);">${email}</a>`:''}
+          ${contactLinks}
         </div>
-        <div style="text-align:right;">
-          <div style="font-size:13px;font-weight:700;color:var(--gray-800);">${gsites.length} sites · $${totalCost.toFixed(2)} total</div>
-          <div style="font-size:11px;color:var(--gray-400);">$${(totalCost/gsites.length).toFixed(2)}/link avg</div>
-        </div>
+        <div style="text-align:right;">${summaryRight}</div>
       </div>
       <div style="background:var(--gray-50);display:grid;grid-template-columns:2fr 1.5fr 0.8fr 52px;padding:6px 12px;font-size:11px;font-weight:600;color:var(--gray-500);text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid var(--gray-200);">
-        <span>Domain</span><span>Niches</span><span>Cost</span><span></span>
+        <span>Domain</span><span>Niches</span><span>${hasQtyModel ? 'Cost/Link' : 'Cost'}</span><span></span>
       </div>
       ${rows}
     </div>`;
@@ -8693,8 +8719,15 @@ function openAddPackageModal() {
 
       <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--gray-400);margin:16px 0 8px;">Package Cost</div>
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
-        <input id="pkg_cost" class="edit-field-input" style="width:160px;" placeholder="e.g. $150" oninput="pkgUpdateAvg()" onkeydown="event.stopPropagation()">
-        <span id="pkg_avg" style="font-size:12px;color:var(--gray-400);">— avg/link</span>
+        <div class="form-group" style="margin:0;">
+          <label style="font-size:11px;">Total price</label>
+          <input id="pkg_cost" class="edit-field-input" style="width:120px;" placeholder="e.g. $50" oninput="pkgUpdateAvg()" onkeydown="event.stopPropagation()">
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label style="font-size:11px;">Links to purchase</label>
+          <input id="pkg_qty" class="edit-field-input" style="width:80px;" type="number" min="1" placeholder="e.g. 5" oninput="pkgUpdateAvg()" onkeydown="event.stopPropagation()">
+        </div>
+        <span id="pkg_avg" style="font-size:12px;color:var(--gray-400);margin-top:16px;">— avg/link</span>
       </div>
 
       <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--gray-400);margin-bottom:8px;">Domains</div>
@@ -8742,11 +8775,12 @@ function pkgAddDomainRow() {
 function pkgUpdateAvg() {
   const costRaw = (document.getElementById('pkg_cost')?.value || '').replace(/[^0-9.]/g,'');
   const cost = parseFloat(costRaw) || 0;
-  const domainCount = document.querySelectorAll('.pkg-domain-input').length;
+  const qty = parseInt(document.getElementById('pkg_qty')?.value || '0') || 0;
   const filled = Array.from(document.querySelectorAll('.pkg-domain-input')).filter(i => i.value.trim()).length;
   const avg = document.getElementById('pkg_avg');
   if (!avg) return;
-  if (cost && filled) avg.textContent = `$${(cost/filled).toFixed(2)} avg/link (${filled} domain${filled===1?'':'s'})`;
+  if (cost && qty) avg.textContent = `$${(cost/qty).toFixed(2)}/link · choose ${qty} from ${filled}`;
+  else if (cost && filled) avg.textContent = `$${(cost/filled).toFixed(2)} avg/link (${filled} domains)`;
   else if (cost) avg.textContent = `$${cost.toFixed(2)} total`;
   else avg.textContent = '— avg/link';
 }
@@ -8757,6 +8791,7 @@ function savePackageModal() {
   const links = Array.from(document.querySelectorAll('.pkg-link-input')).map(i=>i.value.trim()).filter(Boolean);
   const costRaw = (document.getElementById('pkg_cost')?.value || '').trim();
   const totalCost = parseFloat(costRaw.replace(/[^0-9.]/g,'')) || 0;
+  const packageQty = parseInt(document.getElementById('pkg_qty')?.value || '0') || 0;
 
   const domainRows = Array.from(document.getElementById('pkg_domains').children);
   const domains = domainRows.map(row => {
@@ -8770,14 +8805,17 @@ function savePackageModal() {
 
   // Build packageGroup string from contact info
   const pkgGroup = [name, ...emails].filter(Boolean).join(' · ') || 'Other';
-  const avgCost = domains.length ? (totalCost / domains.length) : 0;
-  const costStr = avgCost ? `$${avgCost.toFixed(2)}` : costRaw;
+  const effectiveQty = packageQty || domains.length;
+  const perLinkCost = totalCost ? (totalCost / effectiveQty) : 0;
+  const costStr = perLinkCost ? `$${perLinkCost.toFixed(2)}` : costRaw;
 
   for (const d of domains) {
     S.globalData.sites.push({
       id: uid(), url: d.url, tier: 'tier2',
       status: 'available',
       cost: costStr,
+      packagePrice: totalCost ? `$${totalCost.toFixed(2)}` : '',
+      packageQty: packageQty || 0,
       packageGroup: pkgGroup,
       contactName: name,
       contactEmails: emails,
