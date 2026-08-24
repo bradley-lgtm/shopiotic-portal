@@ -3757,28 +3757,65 @@ function renderBudgetWidget(c, phaseKey) {
   const remClass = remaining >= 0 ? 'surplus' : 'overspent';
   const hasOverride = c.monthData && c.monthData[phaseKey] && c.monthData[phaseKey].budgetOverride != null;
 
+  // Build rows — group consecutive Tier 2 links by targetUrl+date into summary rows
+  const linkRows = [];
+  let i = 0;
+  while (i < links.length) {
+    const l = links[i];
+    if (l.linkType === 'Tier 2') {
+      // Collect all Tier 2 links with same targetUrl+date
+      const group = [l];
+      let j = i + 1;
+      while (j < links.length && links[j].linkType === 'Tier 2' && links[j].targetUrl === l.targetUrl && links[j].date === l.date) {
+        group.push(links[j]); j++;
+      }
+      const totalCost = group.reduce((s, x) => s + (parseFloat(x.cost)||0), 0);
+      const groupId = 't2g_' + l.id;
+      const ids = group.map(x => x.id).join(',');
+      const articleList = group.map(x => `<div style="font-size:11px;color:var(--gray-600);padding:2px 0;word-break:break-all;">${linkify(x.url)}</div>`).join('');
+      linkRows.push(`
+        <div class="link-row" style="grid-template-columns:2fr 2fr 1.5fr 1fr 1fr 0.7fr 0.9fr 56px;background:var(--white);">
+          <span>
+            <button onclick="document.getElementById('${groupId}').style.display=document.getElementById('${groupId}').style.display==='none'?'block':'none'" style="background:none;border:none;cursor:pointer;font-size:12px;color:var(--teal-dark);padding:0;font-weight:600;">▾ ${group.length} articles</button>
+            <div id="${groupId}" style="display:none;margin-top:4px;">${articleList}</div>
+          </span>
+          <span style="word-break:break-all;">${linkify(l.targetUrl)}</span>
+          <span style="color:var(--gray-400);font-size:11px;">—</span>
+          <span style="color:var(--gray-400);font-size:11px;">—</span>
+          <span><span class="anchor-badge" style="background:#fce7f3;color:#9d174d;">Tier 2</span></span>
+          <span>$${totalCost.toFixed(0)}</span>
+          <span>${l.date||''}</span>
+          ${S.isClientPortal ? '<span></span>' : `<span style="display:flex;gap:3px;align-items:center;">
+            <button class="btn btn-ghost btn-sm" style="padding:1px 5px;font-size:12px;" onclick="deleteTier2Group('${ids}')" title="Delete all">🗑️</button>
+          </span>`}
+        </div>`);
+      i = j;
+    } else {
+      const anchorClass = { 'Exact Match':'anchor-exact','Branded':'anchor-branded','Compound':'anchor-compound','Generic':'anchor-generic','Partial Match':'anchor-partial' }[l.anchorType] || '';
+      const ltBadge = l.linkType === 'Guest Post' ? `<span class="anchor-badge" style="background:#fef3c7;color:#b45309;">Guest Post</span>` : l.linkType === 'Link Insertion' ? `<span class="anchor-badge" style="background:#ede9fe;color:#6d28d9;">Link Insertion</span>` : l.linkType === 'A/B' ? `<span class="anchor-badge" style="background:#e0f2fe;color:#0369a1;">A/B</span>` : '';
+      linkRows.push(`<div class="link-row" id="lrow_${l.id}" style="grid-template-columns:2fr 2fr 1.5fr 1fr 1fr 0.7fr 0.9fr 56px;">
+        <span style="word-break:break-all;">${linkify(l.url)}</span>
+        <span style="word-break:break-all;">${linkify(l.targetUrl)}</span>
+        <span>${esc(l.anchorText)}</span>
+        <span><span class="anchor-badge ${anchorClass}">${l.anchorType}</span></span>
+        <span>${ltBadge}</span>
+        <span>$${parseFloat(l.cost||0).toFixed(0)}</span>
+        <span>${l.date||''}</span>
+        ${S.isClientPortal ? '<span></span>' : `<span style="display:flex;gap:3px;">
+          <button class="btn btn-ghost btn-sm" style="padding:1px 5px;font-size:12px;" onclick="openEditLink('${l.id}','${phaseKey}')">✏️</button>
+          <button class="btn btn-ghost btn-sm" style="padding:1px 5px;font-size:12px;" onclick="deleteLink('${l.id}')">🗑️</button>
+        </span>`}
+      </div>`);
+      i++;
+    }
+  }
+
   const linksHTML = links.length ? `
     <div class="links-table" style="margin-top:12px;">
       <div class="link-row link-row-head" style="grid-template-columns:2fr 2fr 1.5fr 1fr 1fr 0.7fr 0.9fr 56px;">
         <span>URL</span><span>Target URL</span><span>Anchor Text</span><span>Anchor Type</span><span>Link Type</span><span>Cost</span><span>Date</span><span></span>
       </div>
-      ${links.map(l => {
-        const anchorClass = { 'Exact Match':'anchor-exact','Branded':'anchor-branded','Compound':'anchor-compound','Generic':'anchor-generic','Partial Match':'anchor-partial' }[l.anchorType] || '';
-        const ltBadge = l.linkType === 'Guest Post' ? `<span class="anchor-badge" style="background:#fef3c7;color:#b45309;">Guest Post</span>` : l.linkType === 'Link Insertion' ? `<span class="anchor-badge" style="background:#ede9fe;color:#6d28d9;">Link Insertion</span>` : l.linkType === 'A/B' ? `<span class="anchor-badge" style="background:#e0f2fe;color:#0369a1;">A/B</span>` : l.linkType === 'Tier 2' ? `<span class="anchor-badge" style="background:#fce7f3;color:#9d174d;">Tier 2</span>` : '';
-        return `<div class="link-row" id="lrow_${l.id}" style="grid-template-columns:2fr 2fr 1.5fr 1fr 1fr 0.7fr 0.9fr 56px;">
-          <span style="word-break:break-all;">${linkify(l.url)}</span>
-          <span style="word-break:break-all;">${linkify(l.targetUrl)}</span>
-          <span>${esc(l.anchorText)}</span>
-          <span><span class="anchor-badge ${anchorClass}">${l.anchorType}</span></span>
-          <span>${ltBadge}</span>
-          <span>$${parseFloat(l.cost||0).toFixed(0)}</span>
-          <span>${l.date||''}</span>
-          ${S.isClientPortal ? '<span></span>' : `<span style="display:flex;gap:3px;">
-            <button class="btn btn-ghost btn-sm" style="padding:1px 5px;font-size:12px;" onclick="openEditLink('${l.id}','${phaseKey}')">✏️</button>
-            <button class="btn btn-ghost btn-sm" style="padding:1px 5px;font-size:12px;" onclick="deleteLink('${l.id}')">🗑️</button>
-          </span>`}
-        </div>`;
-      }).join('')}
+      ${linkRows.join('')}
     </div>` : `<div style="font-size:12px;color:var(--gray-400);padding:8px 0 2px;">No links recorded this month yet.</div>`;
 
   return `
@@ -4017,6 +4054,14 @@ function addLink(phaseKey) {
 function deleteLink(id) {
   const c = getClient(); if (!c) return;
   c.links = (c.links || []).filter(l => l.id !== id);
+  save(); renderClient();
+}
+
+function deleteTier2Group(ids) {
+  if (!confirm('Delete all Tier 2 links in this group?')) return;
+  const c = getClient(); if (!c) return;
+  const idSet = new Set(ids.split(','));
+  c.links = (c.links || []).filter(l => !idSet.has(l.id));
   save(); renderClient();
 }
 
