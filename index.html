@@ -3774,7 +3774,7 @@ function renderBudgetWidget(c, phaseKey) {
       const ids = group.map(x => x.id).join(',');
       const articleList = group.map(x => `<div style="font-size:11px;color:var(--gray-600);padding:2px 0;word-break:break-all;">${linkify(x.url)}</div>`).join('');
       linkRows.push(`
-        <div class="link-row" style="grid-template-columns:2fr 2fr 1.5fr 1fr 1fr 0.7fr 0.9fr 56px;background:var(--white);">
+        <div class="link-row" style="grid-template-columns:2fr 2fr 1.5fr 1fr 1fr 0.7fr 0.9fr 56px;">
           <span>
             <button onclick="document.getElementById('${groupId}').style.display=document.getElementById('${groupId}').style.display==='none'?'block':'none'" style="background:none;border:none;cursor:pointer;font-size:12px;color:var(--teal-dark);padding:0;font-weight:600;">▾ ${group.length} articles</button>
             <div id="${groupId}" style="display:none;margin-top:4px;">${articleList}</div>
@@ -3786,6 +3786,7 @@ function renderBudgetWidget(c, phaseKey) {
           <span>$${totalCost.toFixed(0)}</span>
           <span>${l.date||''}</span>
           ${S.isClientPortal ? '<span></span>' : `<span style="display:flex;gap:3px;align-items:center;">
+            <button class="btn btn-ghost btn-sm" style="padding:1px 5px;font-size:12px;" onclick="openEditTier2Group('${ids}','${phaseKey}')">✏️</button>
             <button class="btn btn-ghost btn-sm" style="padding:1px 5px;font-size:12px;" onclick="deleteTier2Group('${ids}')" title="Delete all">🗑️</button>
           </span>`}
         </div>`);
@@ -4063,6 +4064,46 @@ function deleteTier2Group(ids) {
   const idSet = new Set(ids.split(','));
   c.links = (c.links || []).filter(l => !idSet.has(l.id));
   save(); renderClient();
+}
+
+function openEditTier2Group(ids, phaseKey) {
+  const c = getClient(); if (!c) return;
+  const idSet = new Set(ids.split(','));
+  const group = (c.links || []).filter(l => idSet.has(l.id));
+  if (!group.length) return;
+  const rep = group[0];
+  const totalCost = group.reduce((s, x) => s + (parseFloat(x.cost)||0), 0);
+  const el = document.getElementById('addSiteModal');
+  el.innerHTML = `
+    <div class="modal" style="max-width:480px;position:relative;">
+      <button onclick="smClose()" style="position:absolute;top:16px;right:16px;background:none;border:none;color:var(--gray-400);cursor:pointer;font-size:20px;line-height:1;padding:4px;">×</button>
+      <div class="modal-title" style="padding-right:36px;">Edit Tier 2 Group</div>
+      <div style="font-size:12px;color:var(--gray-400);margin:-8px 0 16px;">${group.length} article${group.length===1?'':'s'}</div>
+      <div class="form-group"><label>Target URL</label><input id="et2_target" class="edit-field-input" value="${esc(rep.targetUrl||'')}" onkeydown="event.stopPropagation()"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group"><label>Total cost</label><input id="et2_cost" class="edit-field-input" type="number" min="0" value="${totalCost.toFixed(2)}" onkeydown="event.stopPropagation()"></div>
+        <div class="form-group"><label>Date</label><input id="et2_date" class="edit-field-input" type="date" value="${rep.date||''}" onkeydown="event.stopPropagation()"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="smClose()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveEditTier2Group('${ids}')">Save</button>
+      </div>
+    </div>`;
+  el.classList.add('open');
+}
+
+function saveEditTier2Group(ids) {
+  const c = getClient(); if (!c) return;
+  const idSet = new Set(ids.split(','));
+  const targetUrl = document.getElementById('et2_target')?.value.trim() || '';
+  const date = document.getElementById('et2_date')?.value || '';
+  const totalCost = parseFloat(document.getElementById('et2_cost')?.value || '0') || 0;
+  const group = (c.links || []).filter(l => idSet.has(l.id));
+  const perLink = group.length ? (totalCost / group.length) : 0;
+  for (const l of c.links || []) {
+    if (idSet.has(l.id)) { l.targetUrl = targetUrl; l.date = date; l.cost = perLink.toFixed(2); }
+  }
+  save(); smClose(); renderClient();
 }
 
 function toggleClientNicheTag(niche, el) {
