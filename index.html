@@ -3764,7 +3764,7 @@ function renderBudgetWidget(c, phaseKey) {
       </div>
       ${links.map(l => {
         const anchorClass = { 'Exact Match':'anchor-exact','Branded':'anchor-branded','Compound':'anchor-compound','Generic':'anchor-generic','Partial Match':'anchor-partial' }[l.anchorType] || '';
-        const ltBadge = l.linkType === 'Guest Post' ? `<span class="anchor-badge" style="background:#fef3c7;color:#b45309;">Guest Post</span>` : l.linkType === 'Link Insertion' ? `<span class="anchor-badge" style="background:#ede9fe;color:#6d28d9;">Link Insertion</span>` : l.linkType === 'A/B' ? `<span class="anchor-badge" style="background:#e0f2fe;color:#0369a1;">A/B</span>` : '';
+        const ltBadge = l.linkType === 'Guest Post' ? `<span class="anchor-badge" style="background:#fef3c7;color:#b45309;">Guest Post</span>` : l.linkType === 'Link Insertion' ? `<span class="anchor-badge" style="background:#ede9fe;color:#6d28d9;">Link Insertion</span>` : l.linkType === 'A/B' ? `<span class="anchor-badge" style="background:#e0f2fe;color:#0369a1;">A/B</span>` : l.linkType === 'Tier 2' ? `<span class="anchor-badge" style="background:#fce7f3;color:#9d174d;">Tier 2</span>` : '';
         return `<div class="link-row" id="lrow_${l.id}" style="grid-template-columns:2fr 2fr 1.5fr 1fr 1fr 0.7fr 0.9fr 56px;">
           <span style="word-break:break-all;">${linkify(l.url)}</span>
           <span style="word-break:break-all;">${linkify(l.targetUrl)}</span>
@@ -3816,6 +3816,7 @@ function renderBudgetWidget(c, phaseKey) {
           <option value="Link Insertion">Link Insertion</option>
           <option value="Guest Post">Guest Post</option>
           <option value="A/B">A/B</option>
+          <option value="Tier 2">Tier 2</option>
         </select>
         <input id="lk_cost_${phaseKey}" type="number" placeholder="Cost $" min="0">
         <input id="lk_da_${phaseKey}" type="number" placeholder="DA (optional)" min="0" max="100">
@@ -3823,6 +3824,7 @@ function renderBudgetWidget(c, phaseKey) {
       </div>`}
       <div style="display:flex;align-items:center;gap:8px;">
         ${S.isClientPortal ? '' : `<button class="btn btn-primary btn-sm" onclick="addLink('${phaseKey}')">+ Add Link</button>`}
+        ${S.isClientPortal ? '' : `<button class="btn btn-outline btn-sm" style="font-size:11px;" onclick="openAddTier2Modal('${phaseKey}')">+ Add Tier 2</button>`}
         ${links.length && !S.isClientPortal ? `<button class="btn btn-outline btn-sm" style="font-size:11px;" onclick="exportMonthLinks('${phaseKey}')">⬇ Export CSV</button>` : ''}
       </div>
       ${linksHTML}
@@ -3843,6 +3845,130 @@ function exportMonthLinks(phaseKey) {
   a.download = `${(c.name||'client').replace(/\s+/g,'-').toLowerCase()}-${phaseKey}-links.csv`;
   a.click();
   URL.revokeObjectURL(a.href);
+}
+
+function openAddTier2Modal(phaseKey) {
+  const tier2Sites = (S.globalData.sites || []).filter(s => s.tier === 'tier2');
+  // Group by packageGroup
+  const groups = {};
+  for (const s of tier2Sites) {
+    const g = s.packageGroup || 'Other';
+    if (!groups[g]) groups[g] = [];
+    groups[g].push(s);
+  }
+  const groupNames = Object.keys(groups);
+  if (!groupNames.length) { showToast('No Tier 2 packages in the database yet', 'error'); return; }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const el = document.getElementById('addSiteModal');
+  el.innerHTML = `
+    <div class="modal" style="max-width:640px;max-height:90vh;overflow-y:auto;position:relative;">
+      <button onclick="smClose()" style="position:absolute;top:16px;right:16px;background:none;border:none;color:var(--gray-400);cursor:pointer;font-size:20px;line-height:1;padding:4px;">×</button>
+      <div class="modal-title" style="padding-right:36px;">Add Tier 2 Links</div>
+
+      <div class="form-group">
+        <label>Package</label>
+        <select id="t2_pkg" class="edit-field-input" onchange="t2RenderSites()" onkeydown="event.stopPropagation()">
+          <option value="">— Select package —</option>
+          ${groupNames.map(g => {
+            const rep = groups[g][0];
+            const qty = rep.packageQty || groups[g].length;
+            const price = rep.packagePrice || '';
+            const label = price ? `${g} (choose ${qty} · ${price})` : `${g} (${groups[g].length} sites)`;
+            return `<option value="${esc(g)}">${esc(label)}</option>`;
+          }).join('')}
+        </select>
+      </div>
+
+      <div id="t2_sites_wrap" style="margin-bottom:12px;"></div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group">
+          <label>Target URL</label>
+          <input id="t2_target" class="edit-field-input" placeholder="yourstore.com/collections/x" onkeydown="event.stopPropagation()">
+        </div>
+        <div class="form-group">
+          <label>Anchor text</label>
+          <input id="t2_anchor" class="edit-field-input" placeholder="Anchor text" onkeydown="event.stopPropagation()">
+        </div>
+        <div class="form-group">
+          <label>Anchor type</label>
+          <select id="t2_anchortype" class="edit-field-input">
+            <option value="">—</option>
+            <option>Exact Match</option><option>Partial Match</option><option>Branded</option><option>Compound</option><option>Generic</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Date</label>
+          <input id="t2_date" class="edit-field-input" type="date" value="${today}" onkeydown="event.stopPropagation()">
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="smClose()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveAddTier2('${phaseKey}')">Add Links</button>
+      </div>
+    </div>`;
+  el.classList.add('open');
+
+  // Store groups data on window for t2RenderSites
+  window._t2Groups = groups;
+}
+
+function t2RenderSites() {
+  const sel = document.getElementById('t2_pkg')?.value;
+  const wrap = document.getElementById('t2_sites_wrap');
+  if (!wrap) return;
+  if (!sel || !window._t2Groups || !window._t2Groups[sel]) { wrap.innerHTML = ''; return; }
+  const sites = window._t2Groups[sel];
+  const rep = sites[0];
+  const qty = rep.packageQty || sites.length;
+  const price = rep.packagePrice ? parseFloat(rep.packagePrice.replace(/[^0-9.]/g,'')) : 0;
+  const perLink = price && qty ? (price / qty) : (parseFloat((rep.cost||'').replace(/[^0-9.]/g,''))||0);
+  wrap.innerHTML = `
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--gray-400);margin-bottom:8px;">
+      Select sites used ${qty < sites.length ? `(choose up to ${qty} from ${sites.length})` : ''} · $${perLink.toFixed(2)}/link
+    </div>
+    ${sites.map(s => `
+      <label style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--gray-200);border-radius:8px;margin-bottom:6px;cursor:pointer;background:var(--white);">
+        <input type="checkbox" data-url="${esc(s.url)}" data-cost="${perLink.toFixed(2)}" style="width:15px;height:15px;cursor:pointer;">
+        <span style="flex:1;font-size:13px;font-weight:500;">${esc(s.url)}</span>
+        <span style="font-size:11px;color:var(--gray-400);">${(s.niches||[]).join(', ')}</span>
+        <span style="font-size:12px;font-weight:600;color:var(--gray-700);">$${perLink.toFixed(2)}</span>
+      </label>`).join('')}`;
+}
+
+function saveAddTier2(phaseKey) {
+  const c = getClient(); if (!c) return;
+  const pkg = document.getElementById('t2_pkg')?.value;
+  const targetUrl = document.getElementById('t2_target')?.value.trim() || '';
+  const anchorText = document.getElementById('t2_anchor')?.value.trim() || '';
+  const anchorType = document.getElementById('t2_anchortype')?.value || '';
+  const date = document.getElementById('t2_date')?.value || new Date().toISOString().slice(0,10);
+
+  if (!pkg) { showToast('Select a package first', 'error'); return; }
+  const checked = Array.from(document.querySelectorAll('#t2_sites_wrap input[type=checkbox]:checked'));
+  if (!checked.length) { showToast('Select at least one site', 'error'); return; }
+
+  if (!c.links) c.links = [];
+  for (const cb of checked) {
+    c.links.push({
+      id: uid(),
+      phaseKey,
+      url: cb.dataset.url,
+      targetUrl,
+      anchorText,
+      anchorType,
+      linkType: 'Tier 2',
+      cost: cb.dataset.cost,
+      da: '',
+      date,
+    });
+  }
+  save();
+  smClose();
+  renderClientDetail();
+  showToast(`${checked.length} Tier 2 link${checked.length===1?'':'s'} added`, 'success');
 }
 
 function exportProspects() {
