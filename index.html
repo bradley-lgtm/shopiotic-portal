@@ -5448,6 +5448,7 @@ function renderGoalsTab(c) {
               <span style="position:absolute;right:7px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:9px;color:${statusCfg.color};">▾</span>
             </div>
             <button onclick="openEditGoalModal('${h.key}')" style="padding:5px 12px;border-radius:8px;border:1.5px solid #e5e7eb;background:#fff;color:#374151;font-size:12px;font-weight:600;cursor:pointer;">✏️ Edit</button>
+            ${['3m','1y'].includes(h.key) && (g.baseline||g.target||g.checkIns?.length) ? `<button onclick="rollOverGoal('${h.key}')" style="padding:5px 12px;border-radius:8px;border:1.5px solid #d1fae5;background:#f0fdf4;color:#065f46;font-size:12px;font-weight:600;cursor:pointer;" title="Archive this goal and start a new one">🔄 New Period</button>` : ''}
           </div>
         </div>
 
@@ -5502,7 +5503,42 @@ function renderGoalsTab(c) {
           </div>
           <div>${checkInsHTML}</div>
         </div>`}
-      </div>`;
+      </div>
+      ${(g.history||[]).length ? (() => {
+        const hist = [...g.history].reverse();
+        return `<details style="margin-bottom:8px;margin-top:-8px;">
+          <summary style="cursor:pointer;font-size:12px;font-weight:600;color:#9ca3af;padding:8px 4px;list-style:none;display:flex;align-items:center;gap:6px;user-select:none;">
+            <span style="font-size:10px;">▶</span> ${hist.length} previous ${h.short.toLowerCase()} goal${hist.length>1?'s':''}
+          </summary>
+          <div style="display:flex;flex-direction:column;gap:10px;padding-top:6px;">
+            ${hist.map((pg,pi) => {
+              const pgStatusCfg = GOAL_STATUS_CFG[pg.status||''];
+              const pgProg = goalProgress(pg);
+              const pgCurrent = pg.current||(pg.checkIns?.length?pg.checkIns[pg.checkIns.length-1].value:'—');
+              const pgLabel = pg.endDate ? `Ended ${fmtGoalDate(pg.endDate)}` : (pg.startDate ? `Started ${fmtGoalDate(pg.startDate)}` : `Period ${hist.length - pi}`);
+              return `<div style="background:#f9fafb;border:1px solid #f3f4f6;border-radius:12px;padding:16px 18px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <div style="font-size:13px;font-weight:700;color:#374151;">${pgLabel}</div>
+                    ${pg.metricType?`<div style="font-size:11px;font-weight:600;color:#6366f1;background:#eef2ff;padding:2px 8px;border-radius:99px;">${GOAL_METRIC_LABELS[pg.metricType]}</div>`:''}
+                  </div>
+                  <span style="font-size:11px;font-weight:600;padding:3px 8px;border-radius:99px;background:${pgStatusCfg.bg};color:${pgStatusCfg.color};">${pgStatusCfg.label}</span>
+                </div>
+                <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:#6b7280;margin-bottom:${pg.checkIns?.length?'10':'0'}px;">
+                  ${pg.baseline?`<span>Baseline: <strong style="color:#374151;">${pg.baseline}</strong></span>`:''}
+                  ${pg.target?`<span>Target: <strong style="color:#374151;">${pg.target}</strong></span>`:''}
+                  <span>Final: <strong style="color:#111827;">${pgCurrent}</strong></span>
+                  ${pgProg!==null?`<span style="color:${pgProg.pct>=100?'#7c3aed':'#6366f1'};font-weight:700;">${pgProg.pct}% achieved</span>`:''}
+                </div>
+                ${(pg.checkIns||[]).length?`<div style="border-top:1px solid #e5e7eb;padding-top:8px;margin-top:4px;display:flex;flex-wrap:wrap;gap:6px;">
+                  ${[...(pg.checkIns||[])].reverse().map(ci=>`<span style="font-size:11px;background:#fff;border:1px solid #e5e7eb;border-radius:6px;padding:2px 8px;color:#374151;">${fmtGoalDate(ci.date)}: <strong>${ci.value}</strong>${ci.note?` — ${ci.note}`:''}</span>`).join('')}
+                </div>`:''}
+                ${pg.why?`<div style="font-size:12px;color:#6b7280;margin-top:8px;font-style:italic;">"${pg.why.replace(/</g,'&lt;')}"</div>`:''}
+              </div>`;
+            }).join('')}
+          </div>
+        </details>`;
+      })() : ''}`;
   }).join('');
 
   area.innerHTML = `
@@ -5642,6 +5678,37 @@ function saveGoal(horizonKey) {
   save();
   document.getElementById('goalEditModal')?.remove();
   renderGoalsTab(c);
+}
+
+function rollOverGoal(horizonKey) {
+  const c = getClient(); if (!c) return;
+  const g = c.goals[horizonKey];
+  if (!g) return;
+  const h = GOAL_HORIZONS.find(x => x.key === horizonKey);
+  if (!confirm(`Archive the current ${h.label} and start a new one? All check-ins and targets will be preserved in history.`)) return;
+  if (!g.history) g.history = [];
+  g.history.push({
+    metricType: g.metricType,
+    startDate: g.startDate,
+    endDate: new Date().toISOString().slice(0,10),
+    baseline: g.baseline,
+    target: g.target,
+    current: g.current,
+    why: g.why,
+    status: g.status,
+    checkIns: g.checkIns || [],
+  });
+  g.metricType = g.metricType; // keep same metric type as default
+  g.startDate = new Date().toISOString().slice(0,10);
+  g.baseline = g.current || '';
+  g.target = '';
+  g.current = '';
+  g.why = '';
+  g.status = '';
+  g.checkIns = [];
+  save();
+  renderGoalsTab(c);
+  setTimeout(() => openEditGoalModal(horizonKey), 100);
 }
 
 // Load and render client-portal accounts for a given client (owner overview only)
