@@ -6,7 +6,6 @@
 <title>Shopiotic Ops Portal</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <!-- Buffer polyfill — required by stream-chat crypto internals in browser -->
 <script>
   window.global = window;
@@ -380,58 +379,23 @@ body { height: 100%; height: -webkit-fill-available; overflow: hidden; font-fami
   background: var(--teal); color: #fff; border-radius: 20px;
   font-size: 11px; font-weight: 700; vertical-align: middle; white-space: nowrap;
 }
-/* ── ANALYTICS DASHBOARD ── */
+/* ── ANALYTICS REPORT EMBED ── */
 .report-card { background: var(--white); border: 1px solid var(--gray-200); border-radius: 10px; margin-bottom: 14px; overflow: hidden; }
 .report-card-header {
   background: var(--navy); display: flex; align-items: center; justify-content: space-between;
-  padding: 14px 20px; gap: 12px;
+  padding: 12px 18px; gap: 12px;
 }
-.report-card-title { color: #fff; font-size: 15px; font-weight: 600; letter-spacing: -0.2px; }
-.report-card-subtitle { color: rgba(255,255,255,0.45); font-size: 12px; margin-top: 2px; }
+.report-card-title { color: #fff; font-size: 14px; font-weight: 700; letter-spacing: 0.3px; }
 .report-card-actions { display: flex; gap: 8px; align-items: center; }
-.report-embed-placeholder { padding: 32px 20px; text-align: center; color: var(--gray-400); }
+.report-embed-placeholder {
+  padding: 32px 20px; text-align: center; color: var(--gray-400);
+}
 .report-embed-input {
   width: 100%; padding: 9px 12px; border: 1px solid var(--gray-200); border-radius: 7px;
   font-size: 13px; font-family: var(--font); outline: none; margin-top: 12px;
   transition: border-color 0.15s; resize: vertical; min-height: 60px;
 }
 .report-embed-input:focus { border-color: var(--teal); }
-.an-body { padding: 20px; background: #f8f8f9; }
-.an-date-row { display: flex; justify-content: flex-end; margin-bottom: 18px; }
-.an-date-pill { background: #fff; border: 1px solid #e2e2e6; border-radius: 7px; padding: 5px 12px; font-size: 12px; color: #666; display: flex; align-items: center; gap: 5px; }
-.an-sec { margin-bottom: 20px; }
-.an-sec-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-.an-sec-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
-.an-sec-dot.blue { background: #257de0; }
-.an-sec-dot.purple { background: #9333ea; }
-.an-sec-name { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: #999; }
-.an-sec-line { flex: 1; height: 1px; background: #e5e5ea; }
-.an-kpi-row { display: grid; gap: 10px; margin-bottom: 10px; }
-.an-kpi-row.cols5 { grid-template-columns: 1.5fr 1fr 1fr 1fr 1fr; }
-.an-kpi-row.cols2 { grid-template-columns: 1fr 1fr; }
-.an-kcard { background: #fff; border: 1px solid #e8e8ed; border-radius: 9px; padding: 13px 15px; }
-.an-kcard.hero-blue { border-left: 3px solid #257de0; }
-.an-kcard.hero-purple { border-left: 3px solid #9333ea; }
-.an-klabel { font-size: 10px; text-transform: uppercase; letter-spacing: .07em; color: #999; margin-bottom: 5px; }
-.an-kval { font-size: 20px; font-weight: 600; color: #111; line-height: 1; margin-bottom: 4px; }
-.an-kval.lg { font-size: 26px; }
-.an-kval.purple { color: #9333ea; }
-.an-kdelta { font-size: 11px; display: flex; align-items: center; gap: 2px; }
-.an-kdelta.up { color: #16a34a; }
-.an-kdelta.dn { color: #dc2626; }
-.an-kdelta.flat { color: #999; }
-.an-chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
-.an-chart-full { margin-bottom: 10px; }
-.an-cbox { background: #fff; border: 1px solid #e8e8ed; border-radius: 9px; padding: 14px 16px; }
-.an-ctitle { font-size: 10px; text-transform: uppercase; letter-spacing: .07em; color: #999; margin-bottom: 10px; }
-.an-stages { background: #fff; border: 1px solid #e8e8ed; border-radius: 9px; padding: 18px 20px; margin-top: 20px; }
-.an-stages-title { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: #999; text-align: center; margin-bottom: 14px; }
-.an-stage-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0; }
-.an-stage-item { padding: 0 16px; text-align: center; }
-.an-stage-item:not(:last-child) { border-right: 1px solid #e8e8ed; }
-.an-stage-num { font-size: 12px; font-weight: 600; color: #444; margin-bottom: 2px; }
-.an-stage-range { font-size: 10px; color: #999; margin-bottom: 6px; }
-.an-stage-desc { font-size: 12px; color: #666; line-height: 1.5; }
 .cat-tier-label {
   display: inline-block; margin-left: 8px; padding: 1px 7px;
   background: #f3f0ff; color: #7c3aed; border: 1px solid #ddd6fe;
@@ -3429,217 +3393,68 @@ function renderContent(c) {
   }
 }
 
+function extractEmbedUrl(raw) {
+  if (!raw || !raw.trim()) return '';
+  const trimmed = raw.trim();
+  // If it's already a URL
+  if (trimmed.startsWith('http')) return trimmed;
+  // Extract src from iframe code
+  const match = trimmed.match(/src=["']([^"']+)["']/);
+  return match ? match[1] : trimmed;
+}
+
 function renderReportCard(c) {
-  const ad = c.analyticsData || {};
-  const period = ad.period || 'Last 30 days';
-
-  // ── helpers ──
-  function delta(val, dir) {
-    if (val == null) return `<span class="an-kdelta flat">No data</span>`;
-    const isUp = dir === 'up' ? val >= 0 : val <= 0;
-    const cls = val === 0 ? 'flat' : isUp ? 'up' : 'dn';
-    const arrow = val === 0 ? '—' : val > 0 ? '▲' : '▼';
-    return `<span class="an-kdelta ${cls}">${arrow} ${Math.abs(val).toFixed(1)}%</span>`;
-  }
-  function fmt$(n) { if (n == null) return '—'; return '$' + n.toLocaleString('en-US', {minimumFractionDigits:0,maximumFractionDigits:0}); }
-  function fmtN(n) { if (n == null) return '—'; return n >= 1000 ? (n/1000).toFixed(0)+'K' : n.toLocaleString(); }
-  function fmtP(n) { if (n == null) return '—'; return n.toFixed(2)+'%'; }
-  function fmtPos(n) { if (n == null) return '—'; return n.toFixed(1); }
-
-  const org = ad.organic || {};
-  const ai  = ad.ai      || {};
-
-  // AI total
-  const aiSources = ai.sources || {};
-  const aiTotal = Object.values(aiSources).reduce((s,v) => s + (v.revenue||0), 0);
-  const aiTotalDelta = ai.totalRevenueDelta;
-
-  const uid = 'an_' + (c.id || Math.random().toString(36).slice(2));
-
-  const html = `
-<div class="report-card">
-  <div class="report-card-header">
-    <div>
-      <div class="report-card-title">Monthly SEO Performance Report</div>
-      <div class="report-card-subtitle">${esc(c.name)}</div>
-    </div>
-    <div class="report-card-actions">
-      <span style="color:rgba(255,255,255,0.35);font-size:11px;">${esc(period)}</span>
-      ${!S.isClientPortal ? `<button class="btn btn-ghost btn-sm" style="color:rgba(255,255,255,0.5);font-size:11px;" onclick="openAnalyticsEdit()">⚙ Edit data</button>` : ''}
-    </div>
-  </div>
-
-  <div class="an-body">
-
-    <!-- ORGANIC SEARCH -->
-    <div class="an-sec">
-      <div class="an-sec-head"><span class="an-sec-dot blue"></span><span class="an-sec-name">Organic search</span><span class="an-sec-line"></span></div>
-      <div class="an-kpi-row cols5">
-        <div class="an-kcard hero-blue">
-          <div class="an-klabel">Revenue</div>
-          <div class="an-kval lg">${fmt$(org.revenue)}</div>
-          ${delta(org.revenueDelta, 'up')}
-        </div>
-        <div class="an-kcard">
-          <div class="an-klabel">Google clicks</div>
-          <div class="an-kval">${fmtN(org.clicks)}</div>
-          ${delta(org.clicksDelta, 'up')}
-        </div>
-        <div class="an-kcard">
-          <div class="an-klabel">Impressions</div>
-          <div class="an-kval">${fmtN(org.impressions)}</div>
-          ${delta(org.impressionsDelta, 'up')}
-        </div>
-        <div class="an-kcard">
-          <div class="an-klabel">Avg. position</div>
-          <div class="an-kval">${fmtPos(org.position)}</div>
-          ${delta(org.positionDelta, 'down')}
-        </div>
-        <div class="an-kcard">
-          <div class="an-klabel">Click-through rate</div>
-          <div class="an-kval">${fmtP(org.ctr)}</div>
-          ${delta(org.ctrDelta, 'up')}
-        </div>
+  const url = c.reportEmbedUrl || '';
+  const header = `
+    <div class="report-card-header">
+      <div class="report-card-title">📊 Analytics Report — ${esc(c.name)}</div>
+      <div class="report-card-actions">
+        ${url ? `<button class="btn btn-ghost btn-sm" style="color:rgba(255,255,255,0.6);font-size:11px;" onclick="clearReportEmbed()">✕ Remove</button>` : ''}
+        <button class="btn btn-ghost btn-sm" style="color:rgba(255,255,255,0.7);font-size:11px;" onclick="toggleReportInput()">⚙️ ${url ? 'Change' : 'Set Report'}</button>
       </div>
+    </div>`;
 
-      <div class="an-chart-row">
-        <div class="an-cbox">
-          <div class="an-ctitle">Clicks — since start</div>
-          <div style="position:relative;height:140px"><canvas id="${uid}_c1"></canvas></div>
-        </div>
-        <div class="an-cbox">
-          <div class="an-ctitle">Revenue — since start</div>
-          <div style="position:relative;height:140px"><canvas id="${uid}_c2"></canvas></div>
-        </div>
+  const inputBlock = `
+    <div id="reportInputBlock" style="display:none;padding:16px;border-bottom:1px solid var(--gray-100);">
+      <div style="font-size:12px;color:var(--gray-500);margin-bottom:6px;">Paste the <strong>Embed Code</strong> or <strong>Embed URL</strong> from Looker Studio (File → Embed Report → Copy)</div>
+      <textarea class="report-embed-input" id="reportEmbedInput" placeholder='Paste iframe code or URL…'>${esc(url)}</textarea>
+      <div style="margin-top:8px;display:flex;gap:8px;">
+        <button class="btn btn-primary btn-sm" onclick="saveReportEmbed()">Save</button>
+        <button class="btn btn-outline btn-sm" onclick="toggleReportInput()">Cancel</button>
       </div>
-      <div class="an-chart-full">
-        <div class="an-cbox">
-          <div class="an-ctitle">Revenue — all time</div>
-          <div style="position:relative;height:160px"><canvas id="${uid}_c3"></canvas></div>
-        </div>
-      </div>
-      <div class="an-chart-full">
-        <div class="an-cbox">
-          <div class="an-ctitle">Avg. position — last 12 months</div>
-          <div style="position:relative;height:140px"><canvas id="${uid}_c4"></canvas></div>
-        </div>
-      </div>
-    </div>
+    </div>`;
 
-    <!-- AI SEARCH -->
-    <div class="an-sec">
-      <div class="an-sec-head"><span class="an-sec-dot purple"></span><span class="an-sec-name">AI search</span><span class="an-sec-line"></span></div>
-      <div class="an-kpi-row cols5">
-        <div class="an-kcard hero-purple">
-          <div class="an-klabel">Total AI revenue</div>
-          <div class="an-kval lg purple">${fmt$(aiTotal || null)}</div>
-          ${delta(aiTotalDelta, 'up')}
-        </div>
-        ${['ChatGPT','Perplexity','Gemini','Copilot'].map(src => {
-          const s = aiSources[src.toLowerCase()] || aiSources[src] || {};
-          return `<div class="an-kcard" style="border-top:2px solid #f3e8ff;">
-            <div class="an-klabel">${src}</div>
-            <div class="an-kval purple">${fmt$(s.revenue != null ? s.revenue : null)}</div>
-            ${delta(s.delta, 'up')}
-          </div>`;
-        }).join('')}
-      </div>
-      <div class="an-chart-row">
-        <div class="an-cbox">
-          <div class="an-ctitle">AI revenue — yearly</div>
-          <div style="position:relative;height:140px"><canvas id="${uid}_c5"></canvas></div>
-        </div>
-        <div class="an-cbox">
-          <div class="an-ctitle">AI sessions — yearly</div>
-          <div style="position:relative;height:140px"><canvas id="${uid}_c6"></canvas></div>
-        </div>
-      </div>
-    </div>
+  const body = url
+    ? `<iframe src="${esc(url)}" width="100%" height="660" frameborder="0" style="display:block;" allowfullscreen></iframe>`
+    : `<div class="report-embed-placeholder">
+        <div style="font-size:32px;margin-bottom:8px;">📈</div>
+        <div style="font-size:14px;font-weight:600;color:var(--gray-600);margin-bottom:4px;">No report embedded yet</div>
+        <div style="font-size:12px;margin-bottom:14px;">In Looker Studio, go to <strong>File → Embed Report</strong>, enable embedding, then paste the code here.</div>
+        <button class="btn btn-primary btn-sm" onclick="toggleReportInput()">+ Embed Report</button>
+      </div>`;
 
-    <!-- 3 STAGES -->
-    <div class="an-stages">
-      <div class="an-stages-title">The 3 stages of SEO</div>
-      <div class="an-stage-row">
-        <div class="an-stage-item">
-          <div class="an-stage-num">Stage 1</div>
-          <div class="an-stage-range">Months 1–3</div>
-          <div class="an-stage-desc">Pages have to be built and indexed by Google. A rise in impressions is an early indicator of success.</div>
-        </div>
-        <div class="an-stage-item">
-          <div class="an-stage-num">Stage 2</div>
-          <div class="an-stage-range">Months 3–6</div>
-          <div class="an-stage-desc">Collection pages are built, optimized and indexed. Rankings are the key metric to watch during this phase.</div>
-        </div>
-        <div class="an-stage-item">
-          <div class="an-stage-num">Stage 3</div>
-          <div class="an-stage-range">Months 6–12</div>
-          <div class="an-stage-desc">The only truly important metric is organic search revenue. At this stage you should be seeing positive ROI.</div>
-        </div>
-      </div>
-    </div>
-
-  </div>
-</div>`;
-
-  // Draw charts after HTML is injected
-  setTimeout(() => drawAnalyticsCharts(uid, ad), 50);
-  return html;
+  return `<div class="report-card">${header}${inputBlock}${body}</div>`;
 }
 
-function drawAnalyticsCharts(uid, ad) {
-  if (typeof Chart === 'undefined') return;
-  const org = ad.organic || {};
-  const ai  = ad.ai      || {};
-  const grid = '#eeeeee', axis = '#d1d1d1', tick = '#999';
-  const blue = '#257de0', blueFill = 'rgba(37,125,224,0.08)';
-  const purple = '#9333ea', purpleFill = 'rgba(147,51,234,0.08)';
-
-  function base(rev) {
-    return {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: false }, tooltip: { enabled: true } },
-      scales: {
-        x: { grid: { display: false }, border: { color: axis }, ticks: { color: tick, font: { size: 10 }, maxRotation: 0, maxTicksLimit: 6 } },
-        y: { reverse: rev || false, grid: { color: grid, lineWidth: 0.5 }, border: { display: false }, ticks: { color: tick, font: { size: 10 }, maxTicksLimit: 4 } }
-      },
-      elements: { line: { tension: 0.4 }, point: { radius: 0, hoverRadius: 4 } }
-    };
-  }
-
-  function mkChart(id, type, labels, data, color, fill, opts) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    // Destroy existing chart if any
-    const existing = Chart.getChart(el);
-    if (existing) existing.destroy();
-    new Chart(el, { type, data: { labels, datasets: [{ data, borderColor: color, backgroundColor: fill, fill: !!fill, borderWidth: 2 }] }, options: opts });
-  }
-
-  const sCh = org.chartClicksSinceStart || {};
-  const sRev = org.chartRevenueSinceStart || {};
-  const allTime = org.chartRevenueAllTime || {};
-  const posChart = org.chartPosition || {};
-  const aiRevChart = ai.chartRevenue || {};
-  const aiSessChart = ai.chartSessions || {};
-
-  mkChart(uid+'_c1', 'line', sCh.labels||[], sCh.data||[], blue, blueFill, base());
-  mkChart(uid+'_c2', 'line', sRev.labels||[], sRev.data||[], blue, blueFill, {
-    ...base(), scales: { ...base().scales, y: { ...base().scales.y, ticks: { ...base().scales.y.ticks, callback: v => '$' + (v >= 1000 ? (v/1000).toFixed(0)+'K' : v) } } }
-  });
-  mkChart(uid+'_c3', 'line', allTime.labels||[], allTime.data||[], blue, blueFill, {
-    ...base(), scales: { ...base().scales, y: { ...base().scales.y, ticks: { ...base().scales.y.ticks, callback: v => '$' + (v >= 1000 ? (v/1000).toFixed(0)+'K' : v) } } }
-  });
-  mkChart(uid+'_c4', 'line', posChart.labels||[], posChart.data||[], blue, blueFill, {
-    ...base(true), scales: { ...base(true).scales, y: { reverse: true, min: 0, grid: { color: grid, lineWidth: 0.5 }, border: { display: false }, ticks: { color: tick, font: { size: 10 }, maxTicksLimit: 4 } } }
-  });
-  mkChart(uid+'_c5', 'line', aiRevChart.labels||[], aiRevChart.data||[], purple, purpleFill, {
-    ...base(), scales: { ...base().scales, y: { ...base().scales.y, ticks: { ...base().scales.y.ticks, callback: v => '$' + (v >= 1000 ? (v/1000).toFixed(0)+'K' : v) } } }
-  });
-  mkChart(uid+'_c6', 'line', aiSessChart.labels||[], aiSessChart.data||[], purple, purpleFill, base());
+function toggleReportInput() {
+  const el = document.getElementById('reportInputBlock');
+  if (!el) return;
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+  if (el.style.display === 'block') setTimeout(() => document.getElementById('reportEmbedInput').focus(), 50);
 }
 
-function openAnalyticsEdit() {
-  alert('To update analytics data, edit the analyticsData field in the client record via Supabase or ask Claude to update it.');
+function saveReportEmbed() {
+  const c = getClient(); if (!c) return;
+  const raw = document.getElementById('reportEmbedInput').value;
+  c.reportEmbedUrl = extractEmbedUrl(raw);
+  save(); renderContent(c);
+}
+
+function clearReportEmbed() {
+  const c = getClient(); if (!c) return;
+  if (!confirm('Remove the embedded report?')) return;
+  c.reportEmbedUrl = '';
+  save(); renderContent(c);
 }
 
 function renderContactsClientHTML(c) {
