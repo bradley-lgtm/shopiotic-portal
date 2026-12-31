@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProLux Rankings Tracker</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div>
+<h1>ProLux Rankings Tracker</h1>
+<p class="sub" id="sub"></p>
+<nav aria-label="Screens">
+  <a href="#rankings">Rankings</a>
+  <a href="#trends">Trends</a>
+  <a href="#moves">Wins &amp; losses</a>
+  <a href="#pages">Page match</a>
+  <a href="#log">Change log</a>
+</nav>
+</div></header>
+<main>
+<section id="v-rank">
+  <div class="hero">
+    <div>
+      <h2 id="fh"></h2>
+      <div id="floor" role="img" aria-label="One tile per keyword, colored by position. The same figures are in the table below."></div>
+      <div class="legend" id="legend"></div>
+      <p class="sub" id="fr"></p>
+    </div>
+    <div class="tiles" id="tiles"></div>
+  </div>
+  <div class="controls">
+    <label>Date range<select id="rng"><option value="1">Last day</option><option value="7">Last 7 days</option><option value="28" selected>Last 28 days</option><option value="90">Last 90 days</option><option value="c">Custom dates</option></select></label>
+    <label class="rc" hidden>From<input type="date" id="ra"></label><label class="rc" hidden>To<input type="date" id="rb"></label>
+    <label>Compare with<select id="cmp"><option value="p">Previous period</option><option value="y">Same time last year</option></select></label>
+    <label>View<select id="view"><option value="g">By group</option><option value="k">All keywords</option></select></label>
+    <label>Group<select id="grp"></select></label>
+    <label>Show<select id="show"><option value="">All keywords</option><option value="3">Top 3</option><option value="s">Close to page 1 (11–20)</option><option value="u">Improved</option><option value="d">Dropped</option><option value="o">Other pages showing</option><option value="l">Low data</option><option value="n">No data</option></select></label>
+    <label>Search<input id="q" type="search" placeholder="Keyword"></label>
+    <button id="all">Expand all</button>
+  </div>
+  <div id="out"></div>
+  <p class="note">Position is the Google Search Console average (US) for the keyword's main page: the page with the most impressions and clicks. It can differ slightly from a live search. Improved and dropped count moves of 1 position or more. Keywords marked "low data" had under 10 impressions for their main page in these dates, so their position can swing by chance. "Low data before" means only the earlier period was under 10, so the position is fine but the change is not reliable. Both are left out of improved and dropped, but still count in the other figures. "No data" means Google recorded no US impressions for that keyword in the date range. Product listings and product variant links are listed under other pages because Google counts them separately. Search volumes are from Dec 15, 2026.</p>
+</section>
+<section id="v-trend" hidden>
+  <div class="controls">
+    <label>Group<select id="tg"></select></label>
+    <label>Keyword<select id="tk"></select></label>
+    <label>Time period<select id="tp"><option value="28">Last 4 weeks</option><option value="91">Last 3 months</option><option value="182" selected>Last 6 months</option><option value="364">Last 12 months</option><option value="all">All history</option><option value="c">Custom dates</option></select></label>
+    <label class="cust" hidden>From<input type="date" id="ta"></label><label class="cust" hidden>To<input type="date" id="tb"></label>
+    <label>Show by<select id="ti"><option value="d">Day</option><option value="w" selected>Week</option><option value="m">Month</option></select></label>
+    <div id="pick"><span id="pl">Add a line</span><button id="tadd" aria-expanded="false" aria-controls="pop" aria-describedby="pl">Choose a group or keyword</button><div id="pop" hidden><input id="pq" type="search" placeholder="Search groups and keywords" aria-label="Search groups and keywords"><div id="ps"></div><p id="pn" aria-live="polite"></p></div></div>
+  </div>
+  <div class="chips" id="tchips"></div>
+  <h2 class="tt" id="tt"></h2>
+  <p class="sub" id="ts" style="margin-bottom:14px"></p>
+  <div class="tiles" id="tm"></div>
+  <div class="card panel" id="tc"><div id="tks"><label id="tel" hidden><input type="checkbox" id="te" checked><span>Page changes</span></label><label id="tbl" hidden><input type="checkbox" id="tbk" checked><span>Backlinks</span></label><label id="tgl"><input type="checkbox" id="tgu" checked><span>Google updates</span></label></div><div id="cs"></div><div id="tip" hidden></div></div>
+  <div id="tl"></div>
+  <details><summary>Show the chart's numbers</summary><div class="card" id="tn"></div></details>
+  <p class="note">Everything on this screen uses each keyword's top page only: the page with the most impressions and clicks in the dates you choose. Other pages are left out. Add a line to compare up to 6 groups or keywords at once. A group's position is the average of its keywords that have data, so it can move when a keyword gains or loses data. Gaps mean Google recorded no US impressions. Faint shading and the small numbers mark core and spam updates Google announced. Lines ending in a diamond mark changes to the pages these keywords are meant to rank with. Entries marked "last saved" only show when something was last saved, not what changed. Both show timing, not proof of a cause. Choose a group or keyword to see its page changes, and use the tick boxes to show or hide them on the chart; the lists underneath always stay. Lines ending in a circle mark backlinks built to those pages, on the date recorded in the Shopiotic portal; homepage links show on All keywords. With several lines on the chart, each marker takes the color of the line it belongs to.</p>
+</section>
+<section id="v-moves" hidden>
+  <div class="controls">
+    <label>Date range<select id="mr"><option value="1">Last day</option><option value="7">Last 7 days</option><option value="28" selected>Last 28 days</option><option value="90">Last 90 days</option><option value="c">Custom dates</option></select></label>
+    <label class="mc" hidden>From<input type="date" id="ma"></label><label class="mc" hidden>To<input type="date" id="mb"></label>
+    <label>Compare with<select id="mc"><option value="p">Previous period</option><option value="y">Same time last year</option></select></label>
+    <label>Group<select id="mg"></select></label>
+  </div>
+  <p class="sub" id="ms" style="margin-bottom:12px"></p>
+  <div id="mh"></div><div class="tiles" id="mt"></div><div id="mo"></div>
+  <details class="note"><summary>How wins and losses are chosen</summary><p>Wins and losses are ranked by points, which combine three things for each keyword's main page:</p><ul><li><b>How far it moved.</b> This is judged in proportion, so 5 to 10 counts the same as 10 to 20. Moves of less than 1 position score nothing.</li><li><b>Monthly searches.</b> More searches means more points, but softened: 4 times the searches counts double.</li><li><b>Where it ranks.</b> Moves that stay beyond position 10 count for less the deeper they are.</li></ul><p>Keywords with little data also count for less. Full points need about 1.5 impressions a day in both periods, and never fewer than 10, and a keyword with fewer than 3 impressions in either period, or no known search volume, is left out. Moves worth less than 10 points are not listed. Points are a way to compare moves, not a forecast of clicks.</p><p>Visibility changes are keywords whose main page was shown at least twice as often, or half as often or less, with at least 1.5 impressions a day, and never fewer than 10, in the busier period. Demand changes with the season, so a change here is not always a ranking change.</p><p>If position improved but impressions at least halved, the keyword is listed under visibility only, because the average can look better when Google stops showing the page for some searches. The same applies when position fell but impressions at least doubled. Those keywords earn no points.</p></details>
+</section>
+<section id="v-pages" hidden>
+  <div class="controls">
+    <label>Date range<select id="xr"><option value="1">Last day</option><option value="7">Last 7 days</option><option value="28" selected>Last 28 days</option><option value="90">Last 90 days</option><option value="c">Custom dates</option></select></label>
+    <label class="xc" hidden>From<input type="date" id="xa"></label><label class="xc" hidden>To<input type="date" id="xb"></label>
+    <label>Group<select id="xg"></select></label>
+    <label>Show<select id="xs"><option value="x">Wrong page showing</option><option value="m">Intended page showing</option><option value="n">No data</option><option value="">All keywords</option></select></label>
+  </div>
+  <p class="sub" id="xh" style="margin-bottom:14px"></p>
+  <div class="tiles" id="xt"></div><div id="xo"></div>
+  <details class="note"><summary>How page matching works</summary><p>Each keyword has one page it is meant to rank with. The page Google uses is the one with the most impressions in the dates you choose. When the two differ, the keyword is listed here.</p><p>"Since" looks back in 4-week steps from the end date and shows roughly when the intended page last stopped being the main one. With only a few impressions, the page can switch by chance, so check the impressions before acting. Product listings are left out.</p></details>
+</section>
+<section id="v-log" hidden>
+  <div class="controls">
+    <label>Page<select id="lp"></select></label>
+    <label>Show<select id="ls"><option value="">Everything</option><option value="n">Changes found</option><option value="o">Last saved dates</option><option value="b">Backlinks</option></select></label>
+  </div>
+  <p class="sub" id="lh" style="margin-bottom:14px"></p>
+  <div id="lo"></div>
+  <details class="note"><summary>How the change log works</summary><p>Each update reads the pages these keywords are meant to rank with and compares them with the last saved copy: page name, search title, meta description, copy, headings, FAQs, images and related collections. Prices, stock and reviews are left out.</p><p>"Last saved" entries come from before the log started. They show when something was last saved in Shopify, but not what it said before or whether the wording changed. Only the most recent save is known, so earlier edits may be missing.</p><p>Backlinks come from the Shopiotic portal: only links logged there, and only those pointing to ProLux. The date is the one recorded in the portal, and older links have none. Google may take days or weeks to find a new link.</p><p>A change or backlink that lines up with a ranking move did not necessarily cause it.</p></details>
+</section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
