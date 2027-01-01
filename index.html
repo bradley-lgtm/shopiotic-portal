@@ -3047,7 +3047,6 @@ function renderHeader(c) {
     { id:'overview', icon:'🏠', label:'Overview' },
     { id:'analytics', icon:'📊', label:'Analytics' },
     { id:'goals', icon:'🎯', label:'Goals' },
-    ...(c.rankingsDataUrl ? [{ id:'rankings', icon:'📈', label:'Rankings' }] : []),
     { id:'chat', icon:'💬', label: S.isClientPortal ? 'General Chat' : 'Team Chat' },
     ...(S.isClientPortal ? [] : [{ id:'chat_client_nav', icon:'📢', label:'Client Chat' }]),
   ];
@@ -3161,11 +3160,6 @@ function renderContent(c) {
     return;
   }
 
-  if (S.activeTab === 'rankings') {
-    const dataUrl = c.rankingsDataUrl || '';
-    area.innerHTML = `<div style="margin:-16px -20px;"><iframe src="/rankings/?data=${encodeURIComponent(dataUrl)}" style="width:100%;height:calc(100vh - 120px);border:0;display:block;" loading="lazy" title="Rankings Tracker"></iframe></div>`;
-    return;
-  }
 
   if (S.activeTab === 'goals') {
     renderGoalsTab(c);
@@ -3440,7 +3434,11 @@ function renderReportCard(c) {
         <button class="btn btn-primary btn-sm" onclick="toggleReportInput()">+ Embed Report</button>
       </div>`;
 
-  return `<div class="report-card">${header}${inputBlock}${body}</div>`;
+  const rankingsBtn = c.rankingsUrl
+    ? `<div style="margin-top:12px;text-align:right;"><a href="${esc(c.rankingsUrl)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="display:inline-flex;align-items:center;gap:6px;">📈 Open Rankings Tracker</a></div>`
+    : '';
+
+  return `<div class="report-card">${header}${inputBlock}${body}${rankingsBtn}</div>`;
 }
 
 function toggleReportInput() {
