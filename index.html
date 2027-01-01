@@ -3410,6 +3410,7 @@ function renderReportCard(c) {
     <div class="report-card-header">
       <div class="report-card-title">📊 Analytics Report — ${esc(c.name)}</div>
       <div class="report-card-actions">
+        ${c.rankingsUrl ? `<a href="${esc(c.rankingsUrl)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="color:rgba(255,255,255,0.85);font-size:11px;text-decoration:none;">📈 Rankings Tracker</a>` : ''}
         ${url ? `<button class="btn btn-ghost btn-sm" style="color:rgba(255,255,255,0.6);font-size:11px;" onclick="clearReportEmbed()">✕ Remove</button>` : ''}
         <button class="btn btn-ghost btn-sm" style="color:rgba(255,255,255,0.7);font-size:11px;" onclick="toggleReportInput()">⚙️ ${url ? 'Change' : 'Set Report'}</button>
       </div>
@@ -3434,11 +3435,7 @@ function renderReportCard(c) {
         <button class="btn btn-primary btn-sm" onclick="toggleReportInput()">+ Embed Report</button>
       </div>`;
 
-  const rankingsBtn = c.rankingsUrl
-    ? `<div style="margin-top:12px;text-align:right;"><a href="${esc(c.rankingsUrl)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="display:inline-flex;align-items:center;gap:6px;">📈 Open Rankings Tracker</a></div>`
-    : '';
-
-  return `<div class="report-card">${header}${inputBlock}${body}${rankingsBtn}</div>`;
+  return `<div class="report-card">${header}${inputBlock}${body}</div>`;
 }
 
 function toggleReportInput() {
